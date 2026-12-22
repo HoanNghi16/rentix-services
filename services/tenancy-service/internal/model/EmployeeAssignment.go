@@ -9,10 +9,10 @@ type EmployeeAssignment struct {
 
 	PermissionVersion int32 `gorm:"default:0"`
 
-	// tables' name. ex: ("contracts", "tenants",...)
+	// tables' name. ex: "contracts", "tenants",...
 	ResourceName string `gorm:"not null;uniqueIndex:idx_owner_assign"`
 
-	// level permission
+	// permission
 	ReadAllowed   bool `gorm:"default:true"`
 	CreateAllowed bool `gorm:"default:true"`
 	UpdateAllowed bool `gorm:"default:true"`
