@@ -8,6 +8,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/HoanNghi16/rentix-services/employee-service/internal/clients/authclient"
 	"github.com/HoanNghi16/rentix-services/employee-service/internal/database"
 	"github.com/HoanNghi16/rentix-services/employee-service/internal/grpcapi"
 	"github.com/HoanNghi16/rentix-services/employee-service/internal/repository"
@@ -22,6 +23,11 @@ func main() {
 	if err != nil {
 		log.Fatal("cannot connect employee database: ", err)
 	}
+	auth, err := authclient.NewFromEnv()
+	if err != nil {
+		log.Fatal("cannot connect auth client: ", err)
+	}
+	defer auth.Close()
 	port := os.Getenv("EMPLOYEE_GRPC_PORT")
 	if port == "" {
 		port = "8083"
@@ -36,7 +42,7 @@ func main() {
 		log.Fatal("cannot listen for employee gRPC: ", err)
 	}
 	server := grpc.NewServer(grpc.Creds(transportCredentials))
-	employeeService := service.NewService(repository.NewRepo(db))
+	employeeService := service.NewService(repository.NewRepo(db), auth)
 	grpcapi.RegisterEmployeeServiceServer(server, grpcapi.NewEmployeeServer(employeeService))
 
 	stop := make(chan os.Signal, 1)

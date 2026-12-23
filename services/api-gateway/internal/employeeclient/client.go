@@ -53,6 +53,12 @@ func (client *Client) GetEmployees(ctx context.Context, request *GetEmployeesReq
 	return response, err
 }
 
+func (client *Client) CreateEmployee(ctx context.Context, request *CreateEmployeeRequest) (*CreateEmployeeResponse, error) {
+	response := new(CreateEmployeeResponse)
+	err := client.connection.Invoke(ctx, "/"+employeeServiceName+"/CreateEmployee", request, response)
+	return response, err
+}
+
 func (client *Client) Close() error { return client.connection.Close() }
 
 func envOrDefault(key, fallback string) string {

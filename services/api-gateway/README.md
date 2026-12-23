@@ -50,4 +50,4 @@ For auth POST requests, select **Body > raw > JSON** and send:
 }
 ```
 
-For property requests, set Postman's Authorization type to **Bearer Token** and use the access token returned by `/auth/login`. A create-complex body can contain `name`, `avatar`, `address`, `employee_user_ids`, and `services`; user ID and role are taken from the JWT claims, not the body.
+For property and employee requests, set Postman's Authorization type to **Bearer Token** and use the access token returned by `/auth/login`. `POST /employee/employees` accepts `email`, `name`, `phone`, `gender`, `date_of_birth` (`YYYY-MM-DD`), and optional `complex_ids`; `owner_id` is taken from the JWT user ID claim. Only owner accounts can create employees. A create-complex body can contain `name`, `avatar`, `address`, `employee_user_ids`, and `services`; user ID and role are taken from JWT claims, not the body.

@@ -25,6 +25,7 @@ func (repo *EmpRepo) GetEmployees(ownerID uint) ([]model.Employee, error) {
 
 func (repo *EmpRepo) CreateEmployee (emp model.Employee, complex_ids []uint) (*model.Employee, error){
 	return &emp, repo.db.Transaction(func(tx *gorm.DB) error {
+
 		err := tx.Create(&emp).Error
 		if err != nil {
 			return err
@@ -32,7 +33,6 @@ func (repo *EmpRepo) CreateEmployee (emp model.Employee, complex_ids []uint) (*m
 		if(len(complex_ids) == 0){
 			return nil
 		}
-
 		assignments := make([]model.EmployeeAssignment, 0, len(complex_ids))
 		for _, id := range complex_ids{
 			assignments = append(assignments, model.EmployeeAssignment{
@@ -43,7 +43,6 @@ func (repo *EmpRepo) CreateEmployee (emp model.Employee, complex_ids []uint) (*m
 				CurrentRoleName: "Quản lý",
 				IsCustomed: false,
 				Permissions: nil,
-
 			})
 		}
 		return tx.Create(&assignments).Error

@@ -10,6 +10,22 @@ const employeeServiceName = "rentix.employee.v1.EmployeeService"
 
 type EmployeeServiceServer interface {
 	GetEmployees(context.Context, *GetEmployeesRequest) (*GetEmployeesResponse, error)
+	CreateEmployee(context.Context, *CreateEmployeeRequest) (*CreateEmployeeResponse, error)
+}
+
+func createEmployeeHandler(server any, ctx context.Context, decode func(any) error, interceptor grpc.UnaryServerInterceptor) (any, error) {
+	request := new(CreateEmployeeRequest)
+	if err := decode(request); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return server.(EmployeeServiceServer).CreateEmployee(ctx, request)
+	}
+	info := &grpc.UnaryServerInfo{Server: server, FullMethod: "/" + employeeServiceName + "/CreateEmployee"}
+	handler := func(ctx context.Context, req any) (any, error) {
+		return server.(EmployeeServiceServer).CreateEmployee(ctx, req.(*CreateEmployeeRequest))
+	}
+	return interceptor(ctx, request, info, handler)
 }
 
 func RegisterEmployeeServiceServer(registrar grpc.ServiceRegistrar, server EmployeeServiceServer) {
@@ -34,7 +50,10 @@ func getEmployeesHandler(server any, ctx context.Context, decode func(any) error
 var EmployeeService_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: employeeServiceName,
 	HandlerType: (*EmployeeServiceServer)(nil),
-	Methods:     []grpc.MethodDesc{{MethodName: "GetEmployees", Handler: getEmployeesHandler}},
-	Streams:     []grpc.StreamDesc{},
-	Metadata:    "employee.proto",
+	Methods: []grpc.MethodDesc{
+		{MethodName: "GetEmployees", Handler: getEmployeesHandler},
+		{MethodName: "CreateEmployee", Handler: createEmployeeHandler},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "employee.proto",
 }

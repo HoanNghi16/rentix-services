@@ -62,6 +62,12 @@ func (client *Client) Login(ctx context.Context, request *LoginRequest) (*LoginR
 	return response, err
 }
 
+func (client *Client) CreateMember(ctx context.Context, request *CreateMemberRequest) (*CreateMemberResponse, error) {
+	response := new(CreateMemberResponse)
+	err := client.connection.Invoke(ctx, "/"+authServiceName+"/CreateMember", request, response)
+	return response, err
+}
+
 func (client *Client) Close() error { return client.connection.Close() }
 
 func envOrDefault(key, fallback string) string {

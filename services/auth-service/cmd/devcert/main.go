@@ -83,7 +83,14 @@ func createDevCertificates(dir string) error {
 	if err != nil {
 		return err
 	}
-	return issueLeaf(dir, "api-gateway", "api-gateway.rentix.internal", []string{"api-gateway.rentix.internal"}, nil, x509.ExtKeyUsageClientAuth, caCert, caKey, clientKey, now)
+	if err := issueLeaf(dir, "api-gateway", "api-gateway.rentix.internal", []string{"api-gateway.rentix.internal"}, nil, x509.ExtKeyUsageClientAuth, caCert, caKey, clientKey, now); err != nil {
+		return err
+	}
+	employeeKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		return err
+	}
+	return issueLeaf(dir, "employee-service", "employee-service.rentix.internal", []string{"employee-service.rentix.internal"}, nil, x509.ExtKeyUsageClientAuth, caCert, caKey, employeeKey, now)
 }
 
 func issueLeaf(dir, filename, commonName string, dnsNames []string, ipAddresses []net.IP, usage x509.ExtKeyUsage, ca *x509.Certificate, caKey *ecdsa.PrivateKey, key *ecdsa.PrivateKey, now time.Time) error {

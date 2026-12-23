@@ -4,7 +4,7 @@ import "time"
 
 type Employee struct {
 	UserID      uint `gorm:"primaryKey;autoIncrement:false;not null"` //Use UserID for EmployeeID
-	OwnerID     *uint
+	OwnerID     uint
 	Avatar      string
 	FullName    string
 	DateOfBirth *time.Time `gorm:"default:null"`
@@ -14,7 +14,7 @@ type Employee struct {
 	// Lấy danh sách phân công/complex_ids
 	Assignments []EmployeeAssignment `gorm:"foreignKey:EmployeeID;references:UserID"`
 
-	Phone     string
+	Phone     string `gorm:"varchar(15)"`
 	Email     string
 	Gender    string
 	CreatedAt time.Time

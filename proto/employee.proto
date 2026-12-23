@@ -10,17 +10,19 @@ service EmployeeService {
 }
 
 message CreateEmployeeRequest{
-  string email = 1;
-  string name = 2;
-  string phone = 3;
-  string gender = 4;
-  date date_of_birth = 5;
-  repeated int64 complex_ids = 6;
+  int64 owner_id = 1;
+  string email = 2;
+  string name = 3;
+  string phone = 4;
+  string gender = 5;
+  string date_of_birth = 6;
+  repeated int64 complex_ids = 7;
 }
 
 message CreateEmployeeResponse{
   string message = 1;
   bool ok = 2;
+  Employee employee = 3;
 }
 
 message GetEmployeesRequest {
@@ -38,6 +40,9 @@ message Employee {
   string email = 3;
   string phone = 4;
   repeated EmployeeAssignment assignments = 5;
+  uint64 owner_id = 6;
+  string gender = 7;
+  string date_of_birth = 8;
 }
 
 message GetEmployeesResponse {

@@ -47,3 +47,17 @@ func (server *authServer) Login(_ context.Context, request *LoginRequest) (*Logi
 	}
 	return &LoginResponse{AccessToken: result.AccessToken, RefreshToken: result.RefreshToken}, nil
 }
+
+func (server *authServer) CreateMember(_ context.Context, request *CreateMemberRequest) (*CreateMemberResponse, error) {
+	if request == nil || strings.TrimSpace(request.Email) == "" || strings.TrimSpace(request.Role) == "" {
+		return nil, errInvalidAuthRequest
+	}
+	userID, err := server.service.CreateMember(strings.TrimSpace(request.Email), strings.TrimSpace(request.Role))
+	if err != nil {
+		if err.Error() == "INVALID_ROLE" {
+			return nil, status.Error(codes.InvalidArgument, "role must be employee or tenant")
+		}
+		return nil, status.Error(codes.Internal, "could not create member account")
+	}
+	return &CreateMemberResponse{UserId: int32(*userID)}, nil
+}

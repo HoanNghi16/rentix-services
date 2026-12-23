@@ -24,7 +24,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "create employee development certificate:", err)
 		os.Exit(1)
 	}
-	fmt.Println("Created certs/employee-server.crt and certs/employee-server.key")
+	fmt.Println("Created employee server and auth client certificates in certs/")
 }
 
 func createCertificate() error {
@@ -62,48 +62,99 @@ func createCertificate() error {
 	certDir := "certs"
 	certOutput := filepath.Join(certDir, "employee-server.crt")
 	keyOutput := filepath.Join(certDir, "employee-server.key")
-	for _, path := range []string{certOutput, keyOutput} {
-		if _, err := os.Stat(path); err == nil {
-			return fmt.Errorf("%s already exists; remove it before generating a new certificate", path)
-		} else if !os.IsNotExist(err) {
-			return err
-		}
-	}
+	authCertOutput := filepath.Join(certDir, "employee-auth-client.crt")
+	authKeyOutput := filepath.Join(certDir, "employee-auth-client.key")
 	if err := os.MkdirAll(certDir, 0700); err != nil {
 		return err
 	}
-	serverKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-	if err != nil {
-		return err
-	}
-	serial, err := rand.Int(rand.Reader, new(big.Int).Lsh(big.NewInt(1), 128))
-	if err != nil {
-		return err
-	}
 	now := time.Now()
-	template := &x509.Certificate{
-		SerialNumber:          serial,
-		Subject:               pkix.Name{CommonName: "employee-service.rentix.internal"},
-		DNSNames:              []string{"localhost", "employee-service.rentix.internal"},
-		IPAddresses:           []net.IP{net.ParseIP("127.0.0.1")},
-		NotBefore:             now.Add(-5 * time.Minute),
-		NotAfter:              now.AddDate(0, 3, 0),
-		KeyUsage:              x509.KeyUsageDigitalSignature,
-		ExtKeyUsage:           []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
-		BasicConstraintsValid: true,
-	}
-	der, err := x509.CreateCertificate(rand.Reader, template, caCertificate, &serverKey.PublicKey, caKey)
+	serverExists, err := pairExists(certOutput, keyOutput)
 	if err != nil {
 		return err
 	}
-	if err := writePEM(certOutput, "CERTIFICATE", der); err != nil {
-		return err
+	if !serverExists {
+		serverKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+		if err != nil {
+			return err
+		}
+		serial, err := rand.Int(rand.Reader, new(big.Int).Lsh(big.NewInt(1), 128))
+		if err != nil {
+			return err
+		}
+		template := &x509.Certificate{
+			SerialNumber: serial, Subject: pkix.Name{CommonName: "employee-service.rentix.internal"},
+			DNSNames:    []string{"localhost", "employee-service.rentix.internal"},
+			IPAddresses: []net.IP{net.ParseIP("127.0.0.1")}, NotBefore: now.Add(-5 * time.Minute),
+			NotAfter: now.AddDate(0, 3, 0), KeyUsage: x509.KeyUsageDigitalSignature,
+			ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}, BasicConstraintsValid: true,
+		}
+		der, err := x509.CreateCertificate(rand.Reader, template, caCertificate, &serverKey.PublicKey, caKey)
+		if err != nil {
+			return err
+		}
+		keyDER, err := x509.MarshalPKCS8PrivateKey(serverKey)
+		if err != nil {
+			return err
+		}
+		if err := writePEM(certOutput, "CERTIFICATE", der); err != nil {
+			return err
+		}
+		if err := writePEM(keyOutput, "PRIVATE KEY", keyDER); err != nil {
+			return err
+		}
 	}
-	keyDER, err := x509.MarshalPKCS8PrivateKey(serverKey)
+
+	clientExists, err := pairExists(authCertOutput, authKeyOutput)
 	if err != nil {
 		return err
 	}
-	return writePEM(keyOutput, "PRIVATE KEY", keyDER)
+	if !clientExists {
+		clientKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+		if err != nil {
+			return err
+		}
+		clientSerial, err := rand.Int(rand.Reader, new(big.Int).Lsh(big.NewInt(1), 128))
+		if err != nil {
+			return err
+		}
+		clientTemplate := &x509.Certificate{
+			SerialNumber: clientSerial, Subject: pkix.Name{CommonName: "employee-service.rentix.internal"},
+			DNSNames: []string{"employee-service.rentix.internal"}, NotBefore: now.Add(-5 * time.Minute),
+			NotAfter: now.AddDate(0, 3, 0), KeyUsage: x509.KeyUsageDigitalSignature,
+			ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth}, BasicConstraintsValid: true,
+		}
+		clientDER, err := x509.CreateCertificate(rand.Reader, clientTemplate, caCertificate, &clientKey.PublicKey, caKey)
+		if err != nil {
+			return err
+		}
+		clientKeyDER, err := x509.MarshalPKCS8PrivateKey(clientKey)
+		if err != nil {
+			return err
+		}
+		if err := writePEM(authCertOutput, "CERTIFICATE", clientDER); err != nil {
+			return err
+		}
+		if err := writePEM(authKeyOutput, "PRIVATE KEY", clientKeyDER); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func pairExists(certPath, keyPath string) (bool, error) {
+	_, certErr := os.Stat(certPath)
+	_, keyErr := os.Stat(keyPath)
+	certExists, keyExists := certErr == nil, keyErr == nil
+	if certErr != nil && !os.IsNotExist(certErr) {
+		return false, certErr
+	}
+	if keyErr != nil && !os.IsNotExist(keyErr) {
+		return false, keyErr
+	}
+	if certExists != keyExists {
+		return false, fmt.Errorf("certificate and key must either both exist or both be absent: %s, %s", certPath, keyPath)
+	}
+	return certExists, nil
 }
 
 func writePEM(path, blockType string, der []byte) error {
